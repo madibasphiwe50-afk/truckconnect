@@ -4767,5 +4767,72 @@ if(typeof og==='function'){window.goTab=function(tab){var r=og.apply(this,argume
 document.addEventListener('DOMContentLoaded',function(){setTimeout(init,1500);});
 })();
 </script>
+<script id="jarvis-link">
+/* JARVIS link: the JARVIS phone app sends approve/suspend requests to Firestore (jarvisCommands).
+   They only run here after the admin confirms with a fingerprint. */
+(function(){
+  var started=false, shown={};
+  function esc(s){return String(s||'').replace(/[<>&"']/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c];});}
+  function finish(id,status,result){
+    var FB=window._FB;
+    return FB.updateDoc(FB.doc(FB.db,'jarvisCommands',id),{status:status,result:String(result||''),doneAt:new Date().toISOString()}).catch(function(e){console.warn('[JARVIS link]',e);});
+  }
+  function card(id,c){
+    if(shown[id])return; shown[id]=1;
+    var t=c.createdAt&&c.createdAt.toMillis?c.createdAt.toMillis():Date.now();
+    if(Date.now()-t>10*60*1000){finish(id,'failed','Expired after 10 minutes. Ask JARVIS again.');return;}
+    var dv=null;try{dv=_aiFindDriver(c.target);}catch(e){}
+    var nm=(dv&&dv.name)||c.target;
+    if(c.type==='view_driver'){
+      if(!dv){finish(id,'failed','Driver not found: '+c.target);return;}
+      try{viewDriver(dv.id);finish(id,'done','Opened '+nm+' in the admin app.');}catch(e){finish(id,'failed',e.message||'Could not open');}
+      return;
+    }
+    var label=c.type==='approve_driver'?'✅ Approve driver: '+nm:c.type==='reject_driver'?'❌ Decline driver: '+nm:c.type==='suspend_driver'?'⏸ Suspend driver: '+nm+(c.reason?' — '+c.reason:''):'';
+    if(!label||!c.target){finish(id,'failed','Unknown request.');return;}
+    var w=document.createElement('div');
+    w.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;max-width:460px;margin:0 auto;padding:14px;background:#1a1405;border:1.5px solid rgba(251,191,36,.5);border-radius:14px;color:#f1f5f9;box-shadow:0 8px 30px rgba(0,0,0,.5);';
+    w.innerHTML='<div style="font-size:11px;font-weight:800;color:#fbbf24;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">🎙 JARVIS request</div>'+
+      '<div class="jl-m" style="font-size:13px;line-height:1.5;margin-bottom:12px;">'+esc(label)+'</div>'+
+      '<div style="display:flex;gap:8px;"><button class="jl-y" style="flex:1;background:#fbbf24;color:#000;border:none;border-radius:10px;padding:10px;font-size:12px;font-weight:800;cursor:pointer;">🫆 Confirm</button>'+
+      '<button class="jl-n" style="flex:1;background:transparent;border:1.5px solid #475569;color:#94a3b8;border-radius:10px;padding:10px;font-size:12px;font-weight:700;cursor:pointer;">Reject</button></div>';
+    document.body.appendChild(w);
+    var msg=w.querySelector('.jl-m'), yes=w.querySelector('.jl-y'), no=w.querySelector('.jl-n');
+    function close(ms){setTimeout(function(){if(w.parentNode)w.parentNode.removeChild(w);},ms);}
+    no.onclick=function(){finish(id,'rejected','Rejected in the admin app.');w.parentNode.removeChild(w);};
+    yes.onclick=async function(){
+      yes.disabled=true; no.disabled=true; yes.textContent='Verifying…';
+      try{
+        var v=await _verifyFingerprint();
+        if(!v||!v.ok){yes.disabled=false;no.disabled=false;yes.textContent='🫆 Confirm';msg.textContent='Fingerprint not verified. Try again or reject.';return;}
+        var r;
+        if(c.type==='reject_driver'){
+          var rd=_aiFindDriver(c.target);
+          if(!rd){r={error:'Driver not found: '+c.target};}else{rejectDriver(rd.id);r={ok:true,message:'Declined driver: '+rd.name};}
+        }else{
+          r=await _aiExecuteTool(c.type,{driver_id:c.target,reason:c.reason||'Suspended by JARVIS request'});
+        }
+        var ok=!!(r&&r.ok);
+        await finish(id,ok?'done':'failed',(r&&(r.message||r.error))||'');
+        w.querySelector('div[style*="display:flex"]').style.display='none';
+        msg.textContent=(ok?'✅ ':'⚠️ ')+((r&&(r.message||r.error))||'Done');
+        close(5000);
+      }catch(e){
+        await finish(id,'failed',e.message||'Error');
+        msg.textContent='⚠️ '+(e.message||'Error'); close(5000);
+      }
+    };
+  }
+  function start(){
+    var FB=window._FB;
+    if(started||!FB||!FB.auth||!FB.auth.currentUser)return;
+    started=true;
+    FB.onSnapshot(FB.query(FB.collection(FB.db,'jarvisCommands'),FB.where('status','==','pending')),function(snap){
+      snap.docChanges().forEach(function(ch){if(ch.type==='added')card(ch.doc.id,ch.doc.data());});
+    },function(e){console.warn('[JARVIS link]',e&&e.message);});
+  }
+  setInterval(start,4000);
+})();
+</script>
 </body>
 </html>
