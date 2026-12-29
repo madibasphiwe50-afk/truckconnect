@@ -396,6 +396,53 @@ input,select,button,textarea{font-family:-apple-system,BlinkMacSystemFont,Roboto
 .ap-grid .btn{padding:11px 8px;font-size:12px;}
 #ap-msg{margin-top:12px;font-size:12px;line-height:1.55;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--border);}
 </style>
+<style id="velora-layout">/* ═══ VELORA-STYLE LAYOUT (structure only). Colours, fonts and theme stay Truck Connect's own. ═══ */
+.topbar{height:64px;padding:0 20px;z-index:300}
+.brand{font-size:20px;font-weight:900;letter-spacing:4px;color:#fff;line-height:1.05;text-transform:uppercase}
+.brand b{color:var(--sky);font-weight:900}
+.brand small{display:block;font-size:9px;font-weight:600;letter-spacing:2.3px;color:var(--muted2);text-align:center}
+.topbar-right{gap:12px}
+.btn.small{border:1px solid var(--border2);border-radius:8px;padding:7px 12px;background:transparent;color:var(--muted2);font-weight:700;font-size:12px;cursor:pointer}
+.btn.small:hover{color:var(--text);border-color:rgba(255,255,255,.25)}
+#hamburger-btn,#screen-title{display:none!important}
+.btm-nav-wrap,.btm-nav{display:none!important}
+/* layout: side menu + workspace */
+#s-admin.active{display:grid!important;grid-template-columns:220px minmax(0,1fr);grid-template-rows:64px 1fr;min-height:100vh;animation:none}
+#s-admin>.topbar{grid-column:1/-1;grid-row:1}
+#s-admin>.admin-main{grid-column:2;grid-row:2;min-width:0;padding:26px;overflow:visible}
+#drawer-overlay{display:none!important}
+#drawer-panel{grid-column:1;grid-row:2;position:sticky!important;top:64px;align-self:start;height:calc(100vh - 64px);width:auto!important;max-width:none!important;transform:none!important;transition:none!important;z-index:20!important}
+#drawer-panel>div:nth-child(1){display:none!important}
+#drawer-panel>div:nth-child(2){padding:18px 12px!important}
+#drawer-panel>div:nth-child(3){padding:12px!important}
+#drawer-panel .drawer-grp{padding:14px 12px 4px}
+#drawer-panel .drawer-item{gap:11px;padding:11px 12px;border-radius:8px;font-size:13px;margin:2px 0;width:100%}
+#drawer-panel .drawer-item.active{box-shadow:none}
+#drawer-panel .drawer-item-icon{font-size:15px;width:18px}
+#drawer-panel .drawer-item .nav-badge{margin-left:auto;border-radius:20px;padding:2px 7px;font-size:10px;height:auto;min-width:0}
+#signout-btn{padding:10px 12px!important}
+/* page structure */
+.pg-sub{margin:0 0 22px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}
+.card{margin-bottom:16px}
+/* developer mode card */
+.dev-note{font-size:12px;line-height:1.6;color:var(--muted2);background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+#dev-card.on{border-color:var(--border3);box-shadow:0 0 0 2px var(--glow)}
+/* mobile: side menu becomes a scrolling strip under the top bar */
+@media(max-width:800px){
+ #s-admin.active{grid-template-columns:1fr;grid-template-rows:64px auto 1fr}
+ #drawer-panel{grid-column:1;grid-row:2;height:auto;flex-direction:row!important;overflow-x:auto;padding:8px;top:64px;border-right:0!important;border-bottom:1px solid var(--border2)}
+ #drawer-panel>div:nth-child(3){display:none!important}
+ #drawer-panel>div:nth-child(2){display:flex!important;flex-direction:row;overflow-x:auto!important;overflow-y:hidden!important;padding:0!important;gap:2px;flex:1}
+ #drawer-panel .drawer-grp{display:none}
+ #drawer-panel .drawer-item{width:auto;white-space:nowrap;padding:10px 12px;margin:0;flex:none}
+ #drawer-panel .drawer-item-icon{display:none}
+ #s-admin>.admin-main{grid-column:1;grid-row:3;padding:18px 14px}
+ .brand{font-size:16px;letter-spacing:3px;white-space:nowrap}
+ .brand small{letter-spacing:1.6px}
+ .live-pill{display:none}
+}
+</style>
 </head>
 <body>
 
@@ -499,11 +546,13 @@ window._FB={app:app,auth:getAuth(app),db:getFirestore(app),storage:getStorage(ap
 
   <div class="topbar">
     <div class="topbar-brand">
-      <button id="hamburger-btn" aria-label="Menu" style="background:transparent;border:none;color:var(--text);font-size:24px;cursor:pointer;padding:6px 10px 6px 0;line-height:1;">☰</button>
-      <div class="topbar-name" id="screen-title">Dashboard</div>
+      <button id="hamburger-btn" aria-label="Menu" style="display:none">☰</button>
+      <div class="brand">TRUCK <b>CONNECT</b><small>ADMIN CONSOLE</small></div>
+      <div class="topbar-name" id="screen-title" style="display:none">Dashboard</div>
     </div>
     <div class="topbar-right">
       <div class="live-pill"><div class="live-pip"></div> LIVE</div>
+      <button class="btn small" id="signout-top">Sign out</button>
     </div>
   </div>
 
@@ -1063,6 +1112,18 @@ window._FB={app:app,auth:getAuth(app),db:getFirestore(app),storage:getStorage(ap
       <div class="pg-title">⚙️ Settings</div>
       <div class="pg-sub">Platform configuration and integrations.</div>
 
+      <div class="card" id="dev-card">
+        <div class="card-head"><div class="card-head-title">🛠️ Developer Mode</div><div class="chip chip-amber" id="dev-chip">Off</div></div>
+        <div style="padding:14px 15px;">
+          <div class="dev-note">When this is on, the driver accounts listed below skip the approval, document-expiry and payment locks, so you can open and test the driver app. Other drivers are not affected. Switch it off when you finish testing.</div>
+          <label class="ap-row"><span>Developer mode</span><span class="ap-sw"><input type="checkbox" id="dev-toggle"/><span></span></span></label>
+          <label class="fl" for="dev-emails" style="margin-top:12px;display:block;">Developer account emails (one per line or separated by commas)</label>
+          <textarea class="fi" id="dev-emails" rows="3" placeholder="you@example.com" autocomplete="off"></textarea>
+          <button class="btn-primary" id="dev-save" style="margin-top:10px;">Save developer accounts</button>
+          <div id="dev-msg" style="font-size:12px;margin-top:8px;line-height:1.5;"></div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-head"><div class="card-head-title">Subscription Pricing</div></div>
         <div class="srow"><span class="skey">Driver Subscription</span><span class="sval" style="font-family:var(--mono);color:var(--sky);"><span class="tc-sub-price"></span> / month</span></div>
@@ -1083,7 +1144,7 @@ window._FB={app:app,auth:getAuth(app),db:getFirestore(app),storage:getStorage(ap
       <div class="card" id="ap-card">
         <div class="card-head"><div class="card-head-title">📲 Admin Push Alerts</div><div class="chip chip-amber" id="ap-chip">Off</div></div>
         <div style="padding:14px 15px;">
-          <div style="font-size:11px;line-height:1.6;color:var(--muted2);margin-bottom:12px;">Get a push on this phone for new customers, new driver applications, and completed or cancelled loads, even when the app is closed. Sent by your separate <b style="color:var(--text);">truckconnect-admin-notify</b> worker.</div>
+          <div style="font-size:11px;line-height:1.6;color:var(--muted2);margin-bottom:12px;">Get a push on this phone for new customers, new driver applications, and completed or cancelled loads, even when the app is closed. Sent by the Truck Connect notification worker (<b style="color:var(--text);">truckconnect-fcm</b>).</div>
           <label class="fl">Notify key (not needed any more)</label>
           <input class="fi" id="ap-key" type="password" placeholder="Same as ADMIN_NOTIFY_SECRET in Cloudflare" autocomplete="off"/>
           <button class="btn-secondary" id="ap-savekey" style="margin-top:8px;">💾 Save key</button>
@@ -2278,7 +2339,7 @@ function renderPayments(){
   var w=$('payments-list');if(!w)return;
   var pend=allPaymentProofs.filter(function(p){return p.status==='pending';}).sort(function(a,b){return(a.createdAt||'')>(b.createdAt||'')?1:-1;});
   var done=allPaymentProofs.filter(function(p){return p.status!=='pending';}).sort(function(a,b){return(b.reviewedAt||b.createdAt||'')>(a.reviewedAt||a.createdAt||'')?1:-1;}).slice(0,15);
-  if(!pend.length&&!done.length){w.innerHTML='<div class="empty"><div class="empty-ico">\U0001F4B3</div><div class="empty-txt">No payment proofs yet.</div></div>';return;}
+  if(!pend.length&&!done.length){w.innerHTML='<div class="empty"><div class="empty-ico">\uD83D\uDCB3</div><div class="empty-txt">No payment proofs yet.</div></div>';return;}
   w.innerHTML='';
   function row(p,isPending){
     var d=allDrivers.find(function(x){return uid(x)===p.id;})||{};
@@ -4307,7 +4368,7 @@ async function call(path,method,body){
   try{
     res=await fetch(AP_URL+path,{method:method||'GET',headers:h,body:body?JSON.stringify(body):undefined});
   }catch(e){
-    throw new Error('Cannot reach the notify worker. Check it is deployed with the exact name truckconnect-admin-notify.');
+    throw new Error('Cannot reach the notify worker. Check that truckconnect-fcm is deployed.');
   }
   var j=null;try{j=await res.json();}catch(e){}
   if(!res.ok||!j||j.ok===false)throw new Error(niceErr(j&&j.error,res.status,j&&j.detail));
@@ -4767,72 +4828,59 @@ if(typeof og==='function'){window.goTab=function(tab){var r=og.apply(this,argume
 document.addEventListener('DOMContentLoaded',function(){setTimeout(init,1500);});
 })();
 </script>
-<script id="jarvis-link">
-/* JARVIS link: the JARVIS phone app sends approve/suspend requests to Firestore (jarvisCommands).
-   They only run here after the admin confirms with a fingerprint. */
+<script>
+// ═══ DEVELOPER MODE SWITCH (admin) — saves config/developer, read by the driver app ═══
 (function(){
-  var started=false, shown={};
-  function esc(s){return String(s||'').replace(/[<>&"']/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c];});}
-  function finish(id,status,result){
-    var FB=window._FB;
-    return FB.updateDoc(FB.doc(FB.db,'jarvisCommands',id),{status:status,result:String(result||''),doneAt:new Date().toISOString()}).catch(function(e){console.warn('[JARVIS link]',e);});
+  var cur={enabled:false,emails:[]},started=false;
+  function el(i){return document.getElementById(i);}
+  function say(m,bad){var e=el('dev-msg');if(!e)return;e.textContent=m||'';e.style.color=bad?'var(--red)':'var(--green)';}
+  function render(){
+    var on=cur.enabled===true;
+    var t=el('dev-toggle'),c=el('dev-chip'),card=el('dev-card'),ta=el('dev-emails');
+    if(t)t.checked=on;
+    if(c){c.textContent=on?'On':'Off';c.className='chip '+(on?'chip-green':'chip-amber');}
+    if(card)card.classList.toggle('on',on);
+    if(ta&&document.activeElement!==ta)ta.value=(cur.emails||[]).join('\n');
   }
-  function card(id,c){
-    if(shown[id])return; shown[id]=1;
-    var t=c.createdAt&&c.createdAt.toMillis?c.createdAt.toMillis():Date.now();
-    if(Date.now()-t>10*60*1000){finish(id,'failed','Expired after 10 minutes. Ask JARVIS again.');return;}
-    var dv=null;try{dv=_aiFindDriver(c.target);}catch(e){}
-    var nm=(dv&&dv.name)||c.target;
-    if(c.type==='view_driver'){
-      if(!dv){finish(id,'failed','Driver not found: '+c.target);return;}
-      try{viewDriver(dv.id);finish(id,'done','Opened '+nm+' in the admin app.');}catch(e){finish(id,'failed',e.message||'Could not open');}
-      return;
-    }
-    var label=c.type==='approve_driver'?'✅ Approve driver: '+nm:c.type==='reject_driver'?'❌ Decline driver: '+nm:c.type==='suspend_driver'?'⏸ Suspend driver: '+nm+(c.reason?' — '+c.reason:''):'';
-    if(!label||!c.target){finish(id,'failed','Unknown request.');return;}
-    var w=document.createElement('div');
-    w.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;max-width:460px;margin:0 auto;padding:14px;background:#1a1405;border:1.5px solid rgba(251,191,36,.5);border-radius:14px;color:#f1f5f9;box-shadow:0 8px 30px rgba(0,0,0,.5);';
-    w.innerHTML='<div style="font-size:11px;font-weight:800;color:#fbbf24;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">🎙 JARVIS request</div>'+
-      '<div class="jl-m" style="font-size:13px;line-height:1.5;margin-bottom:12px;">'+esc(label)+'</div>'+
-      '<div style="display:flex;gap:8px;"><button class="jl-y" style="flex:1;background:#fbbf24;color:#000;border:none;border-radius:10px;padding:10px;font-size:12px;font-weight:800;cursor:pointer;">🫆 Confirm</button>'+
-      '<button class="jl-n" style="flex:1;background:transparent;border:1.5px solid #475569;color:#94a3b8;border-radius:10px;padding:10px;font-size:12px;font-weight:700;cursor:pointer;">Reject</button></div>';
-    document.body.appendChild(w);
-    var msg=w.querySelector('.jl-m'), yes=w.querySelector('.jl-y'), no=w.querySelector('.jl-n');
-    function close(ms){setTimeout(function(){if(w.parentNode)w.parentNode.removeChild(w);},ms);}
-    no.onclick=function(){finish(id,'rejected','Rejected in the admin app.');w.parentNode.removeChild(w);};
-    yes.onclick=async function(){
-      yes.disabled=true; no.disabled=true; yes.textContent='Verifying…';
-      try{
-        var v=await _verifyFingerprint();
-        if(!v||!v.ok){yes.disabled=false;no.disabled=false;yes.textContent='🫆 Confirm';msg.textContent='Fingerprint not verified. Try again or reject.';return;}
-        var r;
-        if(c.type==='reject_driver'){
-          var rd=_aiFindDriver(c.target);
-          if(!rd){r={error:'Driver not found: '+c.target};}else{rejectDriver(rd.id);r={ok:true,message:'Declined driver: '+rd.name};}
-        }else{
-          r=await _aiExecuteTool(c.type,{driver_id:c.target,reason:c.reason||'Suspended by JARVIS request'});
-        }
-        var ok=!!(r&&r.ok);
-        await finish(id,ok?'done':'failed',(r&&(r.message||r.error))||'');
-        w.querySelector('div[style*="display:flex"]').style.display='none';
-        msg.textContent=(ok?'✅ ':'⚠️ ')+((r&&(r.message||r.error))||'Done');
-        close(5000);
-      }catch(e){
-        await finish(id,'failed',e.message||'Error');
-        msg.textContent='⚠️ '+(e.message||'Error'); close(5000);
-      }
-    };
+  function parse(v){
+    var out=[],seen={};
+    String(v||'').split(/[\s,;]+/).forEach(function(x){x=x.trim().toLowerCase();if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)&&!seen[x]){seen[x]=1;out.push(x);}});
+    return out;
+  }
+  function save(patch){
+    var FB=window._FB;if(!FB)return Promise.reject(new Error('Not connected'));
+    var u=FB.auth.currentUser;
+    return FB.setDoc(FB.doc(FB.db,'config','developer'),Object.assign({},patch,{updatedAt:Date.now(),updatedBy:u?(u.email||u.uid):''}),{merge:true});
   }
   function start(){
     var FB=window._FB;
     if(started||!FB||!FB.auth||!FB.auth.currentUser)return;
     started=true;
-    FB.onSnapshot(FB.query(FB.collection(FB.db,'jarvisCommands'),FB.where('status','==','pending')),function(snap){
-      snap.docChanges().forEach(function(ch){if(ch.type==='added')card(ch.doc.id,ch.doc.data());});
-    },function(e){console.warn('[JARVIS link]',e&&e.message);});
+    FB.onSnapshot(FB.doc(FB.db,'config','developer'),function(s){
+      cur=s.exists()?s.data():{enabled:false,emails:[]};cur.emails=cur.emails||[];render();
+    },function(){started=false;say('Could not read developer mode. Check the Firebase rules.',true);});
   }
-  setInterval(start,4000);
+  setInterval(start,2000);
+  document.addEventListener('change',function(e){
+    if(!e.target||e.target.id!=='dev-toggle')return;
+    var t=e.target,want=t.checked;
+    if(want&&!(cur.emails&&cur.emails.length)&&!parse(el('dev-emails').value).length){
+      t.checked=false;say('Add at least one developer account email first, then switch it on.',true);return;
+    }
+    var list=parse(el('dev-emails').value);
+    save({enabled:want,emails:list.length?list:cur.emails}).then(function(){say(want?'Developer mode is ON for the listed accounts.':'Developer mode is OFF.');try{toast(want?'Developer mode on':'Developer mode off');}catch(e){}})
+    .catch(function(){t.checked=!want;say('Could not save. Check the Firebase rules.',true);});
+  });
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('#dev-save,#signout-top'):null;
+    if(!b)return;
+    if(b.id==='signout-top'){var so=el('signout-btn');if(so)so.click();return;}
+    var list=parse(el('dev-emails').value);
+    save({emails:list}).then(function(){say(list.length?'Saved '+list.length+' developer account'+(list.length>1?'s':'')+'.':'Saved. No developer accounts listed.');})
+    .catch(function(){say('Could not save. Check the Firebase rules.',true);});
+  });
 })();
+
 </script>
 </body>
 </html>
