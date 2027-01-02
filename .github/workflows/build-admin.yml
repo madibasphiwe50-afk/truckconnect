@@ -1,0 +1,74 @@
+name: Build TruckConnect Admin APK
+
+on:
+  workflow_dispatch:
+
+env:
+  APP_FILE: admin.html
+  # The build uses the NEWEST file in the repository whose name matches this pattern (the line above is only the fallback).
+  APP_PATTERN: admin*.html
+  APP_SKIP: login
+  APP_ID: com.truckconnect.admin
+  APP_NAME: TruckConnect Admin
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Prepare web app
+        run: |
+          mkdir -p www
+          python3 - <<'PICK'
+          import glob, os, shutil, subprocess
+          pattern = os.environ["APP_PATTERN"]
+          exact = os.environ.get("APP_FILE", "")
+          skip = [x for x in os.environ.get("APP_SKIP", "").split(",") if x]
+          files = [f for f in glob.glob(pattern) if os.path.isfile(f) and not any(x in f.lower() for x in skip)]
+          if not files and exact and os.path.isfile(exact):
+              files = [exact]
+          if not files:
+              raise SystemExit("ERROR: no file matching " + pattern + " was found in the repository")
+          def stamp(f):
+              out = subprocess.run(["git", "log", "-1", "--format=%ct", "--", f], capture_output=True, text=True).stdout.strip()
+              return int(out) if out.isdigit() else 0
+          files.sort(key=lambda f: (stamp(f), f))
+          chosen = files[-1]
+          print("Building the app from the newest matching file:", chosen)
+          print("All matching files:", files)
+          shutil.copyfile(chosen, "www/index.html")
+          PICK
+
+      - name: Install Capacitor
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+
+      - name: Create Android project
+        run: |
+          echo '{"appId":"'"$APP_ID"'","appName":"'"$APP_NAME"'","webDir":"www"}' > capacitor.config.json
+          npx cap add android
+
+      - name: Build APK
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TruckConnect-Admin-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
